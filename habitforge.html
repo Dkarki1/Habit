@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HabitForge – Build Unstoppable Habits</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Inter', 'sans-serif'] }
+      }
+    }
+  }
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; }
+  .gradient-text {
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .glass {
+    background: rgba(255,255,255,0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.5);
+  }
+  .dark .glass {
+    background: rgba(17,24,39,0.7);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  @keyframes floatUp {
+    0% { opacity:1; transform: translateY(0) scale(1); }
+    100% { opacity:0; transform: translateY(-60px) scale(1.3); }
+  }
+  .xp-float { animation: floatUp 1.2s ease-out forwards; }
+  @keyframes checkPop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.35); }
+    70% { transform: scale(0.9); }
+    100% { transform: scale(1); }
+  }
+  .check-pop { animation: checkPop 0.4s ease; }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #7c3aed40; border-radius: 4px; }
+  .habit-card { transition: transform 0.15s, box-shadow 0.15s; }
+  .habit-card:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(124,58,237,0.08); }
+  .nav-link { transition: all 0.15s; }
+  .heatmap-cell { transition: transform 0.1s; }
+  .heatmap-cell:hover { transform: scale(1.4); z-index: 10; position: relative; }
+  .progress-bar-fill { transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+  input:focus, textarea:focus, select:focus { outline: none; }
+  .modal-overlay { animation: fadeIn 0.15s ease; }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  .modal-content { animation: slideUp 0.25s cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes slideUp {
+    from { opacity:0; transform: translateY(40px) scale(0.95); }
+    to { opacity:1; transform: translateY(0) scale(1); }
+  }
+  .tab-indicator { transition: all 0.2s; }
+  .dark body { background: #111827; color: #f9fafb; }
+</style>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen">
+
+<!-- App Shell -->
+<div id="app" class="flex min-h-screen">
+
+  <!-- Sidebar (desktop) -->
+  <aside id="sidebar" class="hidden md:flex flex-col fixed left-0 top-0 h-full w-64 bg-white dark:bg-gray-900 border-r border-gray-100 dark:border-gray-800 z-30 p-4 gap-2">
+    <!-- Logo -->
+    <div class="flex items-center gap-3 px-2 py-3 mb-2">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-lg">H</div>
+      <span class="text-xl font-extrabold gradient-text">HabitForge</span>
+    </div>
+    <!-- Level Badge -->
+    <div id="sidebar-level" class="mx-2 mb-3 p-3 rounded-2xl bg-gradient-to-br from-violet-50 to-indigo-50 dark:from-violet-950/30 dark:to-indigo-950/30 border border-violet-100 dark:border-violet-900/40"></div>
+    <!-- Nav Links -->
+    <nav class="flex flex-col gap-1">
+      <button onclick="showPage('dashboard')" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-left" data-page="dashboard">
+        <span class="text-lg">🏠</span> Dashboard
+      </button>
+      <button onclick="showPage('analytics')" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-left" data-page="analytics">
+        <span class="text-lg">📊</span> Analytics
+      </button>
+      <button onclick="showPage('settings')" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-left" data-page="settings">
+        <span class="text-lg">⚙️</span> Settings
+      </button>
+    </nav>
+    <div class="mt-auto px-2 py-3">
+      <div class="text-xs text-gray-400 text-center">HabitForge v1.0</div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 md:ml-64 pb-20 md:pb-0">
+    <div id="page-dashboard" class="page p-4 md:p-8 max-w-2xl mx-auto"></div>
+    <div id="page-analytics" class="page hidden p-4 md:p-8 max-w-3xl mx-auto"></div>
+    <div id="page-settings" class="page hidden p-4 md:p-8 max-w-xl mx-auto"></div>
+  </main>
+
+  <!-- Mobile Bottom Nav -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 z-30 flex">
+    <button onclick="showPage('dashboard')" class="flex-1 flex flex-col items-center py-3 gap-1 text-xs font-medium nav-link" data-page="dashboard">
+      <span class="text-xl">🏠</span> Home
+    </button>
+    <button onclick="showPage('analytics')" class="flex-1 flex flex-col items-center py-3 gap-1 text-xs font-medium nav-link" data-page="analytics">
+      <span class="text-xl">📊</span> Stats
+    </button>
+    <button onclick="showPage('settings')" class="flex-1 flex flex-col items-center py-3 gap-1 text-xs font-medium nav-link" data-page="settings">
+      <span class="text-xl">⚙️</span> Settings
+    </button>
+  </nav>
+</div>
+
+<!-- Add/Edit Habit Modal -->
+<div id="habit-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">
+  <div class="modal-overlay absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeModal()"></div>
+  <div class="modal-content relative w-full max-w-md bg-white dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden">
+    <div id="modal-inner"></div>
+  </div>
+</div>
+
+<!-- XP Float Container -->
+<div id="xp-floats" class="fixed inset-0 pointer-events-none z-[100]"></div>
+
+<script>
+// ============ STATE ============
+const STORE_KEY = 'habitforge_v1';
+let state = {
+  habits: [],
+  completions: [], // { habitId, date }
+  settings: { theme: 'system', name: 'Habit Hero' },
+  totalXP: 0,
+};
+
+function saveState() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) state = { ...state, ...JSON.parse(raw) };
+  } catch(e) {}
+}
+
+// ============ UTILS ============
+function todayStr() {
+  return new Date().toISOString().slice(0,10);
+}
+
+function dateStr(d) {
+  return d.toISOString().slice(0,10);
+}
+
+function isCompleted(habitId, date) {
+  return state.completions.some(c => c.habitId === habitId && c.date === date);
+}
+
+function getStreak(habitId) {
+  let streak = 0;
+  const today = new Date();
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    if (isCompleted(habitId, dateStr(d))) {
+      streak++;
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+function getCompletionRate(habitId, days = 30) {
+  let count = 0;
+  const today = new Date();
+  for (let i = 0; i < days; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    if (isCompleted(habitId, dateStr(d))) count++;
+  }
+  return Math.round((count / days) * 100);
+}
+
+function getXP(difficulty) {
+  return difficulty === 'easy' ? 10 : difficulty === 'medium' ? 25 : 50;
+}
+
+function getLevel(xp) {
+  const levels = [
+    { name: 'Beginner', min: 0, max: 100 },
+    { name: 'Apprentice', min: 100, max: 300 },
+    { name: 'Practitioner', min: 300, max: 600 },
+    { name: 'Adept', min: 600, max: 1000 },
+    { name: 'Expert', min: 1000, max: 1500 },
+    { name: 'Master', min: 1500, max: 2500 },
+    { name: 'Grandmaster', min: 2500, max: 4000 },
+    { name: 'Legend', min: 4000, max: Infinity },
+  ];
+  for (let i = levels.length - 1; i >= 0; i--) {
+    if (xp >= levels[i].min) {
+      return { level: i + 1, ...levels[i] };
+    }
+  }
+  return { level: 1, ...levels[0] };
+}
+
+function nanoid() {
+  return Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+}
+
+const QUOTES = [
+  "Small steps every day lead to big changes.",
+  "Discipline is choosing between what you want now and what you want most.",
+  "Success is the sum of small efforts repeated day in and day out.",
+  "The secret of getting ahead is getting started.",
+  "You don't have to be great to start, but you have to start to be great.",
+  "Motivation gets you going; discipline keeps you growing.",
+  "Every day is a new opportunity to improve yourself.",
+  "Consistency is more important than perfection.",
+];
+
+function todayQuote() {
+  const day = new Date().getDay();
+  return QUOTES[day % QUOTES.length];
+}
+
+const CATEGORY_COLORS = {
+  health: '#10b981', fitness: '#f59e0b', mind: '#6366f1',
+  social: '#ec4899', creativity: '#f97316', finance: '#84cc16',
+  learning: '#3b82f6', other: '#8b5cf6',
+};
+
+const HABIT_COLORS = ['#6366f1','#8b5cf6','#ec4899','#f59e0b','#10b981','#3b82f6','#f97316','#06b6d4','#84cc16','#ef4444'];
+const HABIT_ICONS = ['💪','🧘','📚','💧','🏃','🥗','😴','✍️','🎯','🧠','💊','🚴','🎸','🌱','☀️','🍎','🏋️','🧘‍♀️','📖','🎨','🧘‍♂️','🌿','🏊','🎵','💻','🌙','🙏','🚶','🧹','💰'];
+
+// ============ THEME ============
+function applyTheme(theme) {
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (theme === 'dark' || (theme === 'system' && prefersDark)) {
+    document.documentElement.classList.add('dark');
+  } else {
+    document.documentElement.classList.remove('dark');
+  }
+}
+
+// ============ NAVIGATION ============
+let currentPage = 'dashboard';
+
+function showPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+  document.getElementById(`page-${page}`).classList.remove('hidden');
+
+  // Update nav active states
+  document.querySelectorAll('.nav-link').forEach(el => {
+    if (el.dataset.page === page) {
+      el.classList.add('bg-violet-50','dark:bg-violet-950/40','text-violet-700','dark:text-violet-300','font-semibold');
+      el.classList.remove('text-gray-600','dark:text-gray-400');
+    } else {
+      el.classList.remove('bg-violet-50','dark:bg-violet-950/40','text-violet-700','dark:text-violet-300','font-semibold');
+      el.classList.add('text-gray-600','dark:text-gray-400');
+    }
+  });
+
+  renderPage(page);
+}
+
+function renderPage(page) {
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'analytics') renderAnalytics();
+  if (page === 'settings') renderSettings();
+  renderSidebarLevel();
+}
+
+// ============ SIDEBAR LEVEL ============
+function renderSidebarLevel() {
+  const lvl = getLevel(state.totalXP);
+  const progress = lvl.max === Infinity ? 100 : Math.round(((state.totalXP - lvl.min) / (lvl.max - lvl.min)) * 100);
+  document.getElementById('sidebar-level').innerHTML = `
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-xs font-semibold text-violet-700 dark:text-violet-300">Level ${lvl.level}</span>
+      <span class="text-xs text-gray-500 dark:text-gray-400">${state.totalXP} XP</span>
+    </div>
+    <div class="text-sm font-bold text-gray-800 dark:text-gray-100 mb-2">${lvl.name}</div>
+    <div class="h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+      <div class="h-full bg-gradient-to-r from-violet-500 to-indigo-500 rounded-full progress-bar-fill" style="width:${progress}%"></div>
+    </div>
+  `;
+}
+
+// ============ DASHBOARD ============
+function renderDashboard() {
+  const today = todayStr();
+  const active = state.habits.filter(h => !h.archived);
+  const done = active.filter(h => isCompleted(h.id, today));
+  const pct = active.length ? Math.round((done.length / active.length) * 100) : 0;
+  const lvl = getLevel(state.totalXP);
+  const lvlProgress = lvl.max === Infinity ? 100 : Math.round(((state.totalXP - lvl.min) / (lvl.max - lvl.min)) * 100);
+
+  // 7-day bar chart data
+  const bars = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const ds = dateStr(d);
+    const total = active.length;
+    const comp = active.filter(h => isCompleted(h.id, ds)).length;
+    bars.push({ day: ['S','M','T','W','T','F','S'][d.getDay()], pct: total ? Math.round((comp/total)*100) : 0, isToday: i === 0 });
+  }
+
+  const filter = window.dashFilter || 'all';
+  let filtered = active;
+  if (filter === 'pending') filtered = active.filter(h => !isCompleted(h.id, today));
+  if (filter === 'done') filtered = active.filter(h => isCompleted(h.id, today));
+
+  const archived = state.habits.filter(h => h.archived);
+
+  document.getElementById('page-dashboard').innerHTML = `
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-2xl font-extrabold text-gray-900 dark:text-white">${getGreeting()}</h1>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">${formatDate(new Date())}</p>
+      </div>
+      <button onclick="openAddModal()" class="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-xl font-medium text-sm shadow-lg shadow-violet-500/25 hover:opacity-90 transition-opacity">
+        <span class="text-lg">+</span> Add Habit
+      </button>
+    </div>
+
+    <!-- Daily Progress Card -->
+    <div class="rounded-2xl bg-gradient-to-br from-violet-600 via-violet-700 to-indigo-700 text-white p-6 mb-6 shadow-xl shadow-violet-500/20 relative overflow-hidden">
+      <div class="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-12 translate-x-12"></div>
+      <div class="absolute bottom-0 left-0 w-32 h-32 bg-white/5 rounded-full translate-y-8 -translate-x-8"></div>
+      <div class="relative">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <div class="text-sm text-white/70 mb-1">Today's Progress</div>
+            <div class="text-4xl font-black">${pct}%</div>
+            <div class="text-sm text-white/80 mt-1">${done.length} of ${active.length} habits completed</div>
+          </div>
+          <div class="w-20 h-20 relative flex-shrink-0">
+            <svg class="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="8"/>
+              <circle cx="40" cy="40" r="34" fill="none" stroke="white" stroke-width="8"
+                stroke-dasharray="${2 * Math.PI * 34}"
+                stroke-dashoffset="${2 * Math.PI * 34 * (1 - pct/100)}"
+                stroke-linecap="round" style="transition: stroke-dashoffset 0.6s cubic-bezier(0.4,0,0.2,1)"/>
+            </svg>
+            <div class="absolute inset-0 flex items-center justify-center">
+              <span class="text-xl">${pct === 100 ? '🏆' : '⚡'}</span>
+            </div>
+          </div>
+        </div>
+        <!-- XP Level Bar -->
+        <div class="mb-4">
+          <div class="flex justify-between text-xs text-white/70 mb-1.5">
+            <span>Level ${lvl.level} · ${lvl.name}</span>
+            <span>${state.totalXP} XP</span>
+          </div>
+          <div class="h-1.5 bg-white/20 rounded-full">
+            <div class="h-full bg-white rounded-full progress-bar-fill" style="width:${lvlProgress}%"></div>
+          </div>
+        </div>
+        <!-- 7-day mini bars -->
+        <div class="flex items-end gap-1.5 h-10">
+          ${bars.map(b => `
+            <div class="flex flex-col items-center gap-1 flex-1">
+              <div class="w-full rounded-sm ${b.isToday ? 'bg-white' : 'bg-white/30'}" style="height:${Math.max(4, b.pct * 0.32)}px; min-height:4px;"></div>
+              <div class="text-[10px] text-white/60 ${b.isToday ? 'font-bold text-white' : ''}">${b.day}</div>
+            </div>
+          `).join('')}
+        </div>
+        <!-- Quote -->
+        <div class="mt-4 pt-4 border-t border-white/15 text-xs text-white/70 italic">"${todayQuote()}"</div>
+      </div>
+    </div>
+
+    ${active.length > 0 ? `
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-2 gap-3 mb-6">
+      ${statsCard('🔥', 'Best Streak', bestStreak() + ' days', 'from-orange-50 to-red-50 dark:from-orange-950/20 dark:to-red-950/20', 'text-orange-600 dark:text-orange-400')}
+      ${statsCard('📅', '30-Day Avg', avg30() + '%', 'from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20', 'text-blue-600 dark:text-blue-400')}
+    </div>
+    ` : ''}
+
+    <!-- Filter Tabs -->
+    ${active.length > 0 ? `
+    <div class="flex gap-1 p-1 bg-gray-100 dark:bg-gray-800 rounded-xl mb-4">
+      ${['all','pending','done'].map(f => `
+        <button onclick="setFilter('${f}')" class="flex-1 py-2 rounded-lg text-sm font-medium transition-all ${filter === f ? 'bg-white dark:bg-gray-700 shadow text-violet-700 dark:text-violet-300' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'}">
+          ${f === 'all' ? 'All' : f === 'pending' ? 'Pending' : 'Done ✓'}
+        </button>
+      `).join('')}
+    </div>
+    ` : ''}
+
+    <!-- Habit Cards -->
+    <div id="habit-list" class="space-y-3">
+      ${filtered.length === 0 && active.length === 0 ? emptyState() : filtered.map(h => habitCard(h)).join('')}
+      ${filtered.length === 0 && active.length > 0 ? `<div class="text-center py-12 text-gray-400 dark:text-gray-500 text-sm">No habits here yet</div>` : ''}
+    </div>
+
+    ${archived.length > 0 ? `
+    <!-- Archived -->
+    <details class="mt-6">
+      <summary class="text-sm font-medium text-gray-400 dark:text-gray-500 cursor-pointer hover:text-gray-600 dark:hover:text-gray-400 select-none">
+        Archived (${archived.length})
+      </summary>
+      <div class="mt-3 space-y-2">
+        ${archived.map(h => `
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700/50 opacity-60">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center text-xl flex-shrink-0" style="background:${h.color}20;">${h.icon}</div>
+            <div class="flex-1 min-w-0">
+              <div class="text-sm font-medium text-gray-600 dark:text-gray-400 line-through">${h.name}</div>
+            </div>
+            <button onclick="unarchiveHabit('${h.id}')" class="text-xs text-violet-600 dark:text-violet-400 hover:underline">Restore</button>
+          </div>
+        `).join('')}
+      </div>
+    </details>
+    ` : ''}
+  `;
+}
+
+function getGreeting() {
+  const h = new Date().getHours();
+  if (h < 12) return '🌅 Good Morning!';
+  if (h < 17) return '☀️ Good Afternoon!';
+  return '🌙 Good Evening!';
+}
+
+function formatDate(d) {
+  return d.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+}
+
+function statsCard(emoji, label, value, bg, textColor) {
+  return `
+    <div class="p-4 rounded-2xl bg-gradient-to-br ${bg} border border-gray-100 dark:border-gray-700/50">
+      <div class="text-2xl mb-2">${emoji}</div>
+      <div class="text-xs text-gray-500 dark:text-gray-400 mb-1">${label}</div>
+      <div class="text-2xl font-black ${textColor}">${value}</div>
+    </div>
+  `;
+}
+
+function bestStreak() {
+  const active = state.habits.filter(h => !h.archived);
+  return active.length ? Math.max(...active.map(h => getStreak(h.id)), 0) : 0;
+}
+
+function avg30() {
+  const active = state.habits.filter(h => !h.archived);
+  if (!active.length) return 0;
+  return Math.round(active.reduce((s, h) => s + getCompletionRate(h.id, 30), 0) / active.length);
+}
+
+function setFilter(f) {
+  window.dashFilter = f;
+  renderDashboard();
+}
+
+function emptyState() {
+  return `
+    <div class="text-center py-16">
+      <div class="text-6xl mb-4">🌱</div>
+      <h3 class="text-xl font-bold text-gray-800 dark:text-gray-100 mb-2">Start your journey</h3>
+      <p class="text-gray-500 dark:text-gray-400 text-sm mb-6">Add your first habit and begin building an unstoppable routine.</p>
+      <button onclick="addSampleHabits()" class="px-5 py-2.5 rounded-xl border-2 border-violet-200 dark:border-violet-800 text-violet-700 dark:text-violet-300 text-sm font-medium hover:bg-violet-50 dark:hover:bg-violet-950/40 transition-colors">
+        Try sample habits →
+      </button>
+    </div>
+  `;
+}
+
+function habitCard(h) {
+  const today = todayStr();
+  const done = isCompleted(h.id, today);
+  const streak = getStreak(h.id);
+  const rate = getCompletionRate(h.id, 30);
+
+  // Mini 7-day heatmap
+  const miniHeat = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    miniHeat.push(isCompleted(h.id, dateStr(d)));
+  }
+
+  return `
+    <div class="habit-card rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/50 overflow-hidden shadow-sm relative" id="hcard-${h.id}">
+      <!-- Color accent -->
+      <div class="absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl" style="background:${h.color}"></div>
+      <div class="pl-4 pr-4 pt-4 pb-4">
+        <div class="flex items-start gap-3">
+          <!-- Icon -->
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0 shadow-sm" style="background:${h.color}18; border:2px solid ${h.color}30;">${h.icon}</div>
+          <!-- Info -->
+          <div class="flex-1 min-w-0 pt-0.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-gray-900 dark:text-white ${done ? 'line-through opacity-60' : ''}">${h.name}</span>
+              ${streak >= 3 ? `<span class="text-xs px-2 py-0.5 rounded-full bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800 font-medium">🔥 ${streak}</span>` : ''}
+            </div>
+            ${h.description ? `<div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">${h.description}</div>` : ''}
+            <div class="flex items-center gap-2 mt-2">
+              <span class="text-xs px-2 py-0.5 rounded-full font-medium" style="background:${CATEGORY_COLORS[h.category]}15; color:${CATEGORY_COLORS[h.category]}">${h.category}</span>
+              <span class="text-xs text-gray-400 dark:text-gray-500">${rate}% this month</span>
+            </div>
+            <!-- Mini heatmap -->
+            <div class="flex gap-1 mt-2">
+              ${miniHeat.map((c, i) => `<div class="w-4 h-4 rounded-sm heatmap-cell" style="background:${c ? h.color : '#e5e7eb'}; opacity:${c ? 1 : 0.4};" title="${i === 6 ? 'Today' : ''}"></div>`).join('')}
+            </div>
+          </div>
+          <!-- Actions -->
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <!-- 3-dot menu -->
+            <div class="relative">
+              <button onclick="toggleMenu('${h.id}')" class="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-gray-400">⋯</button>
+              <div id="menu-${h.id}" class="hidden absolute right-0 top-8 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl shadow-xl z-20 min-w-[140px] overflow-hidden">
+                <button onclick="openEditModal('${h.id}')" class="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300">✏️ Edit</button>
+                <button onclick="archiveHabit('${h.id}')" class="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300">📦 Archive</button>
+                <button onclick="deleteHabit('${h.id}')" class="w-full text-left px-4 py-2.5 text-sm hover:bg-red-50 dark:hover:bg-red-950/20 text-red-600 dark:text-red-400">🗑️ Delete</button>
+              </div>
+            </div>
+            <!-- Check button -->
+            <button onclick="toggleHabit('${h.id}', event)" id="btn-${h.id}"
+              class="w-11 h-11 rounded-xl border-2 flex items-center justify-center transition-all text-lg font-bold flex-shrink-0 ${done
+                ? 'border-transparent text-white shadow-lg'
+                : 'border-gray-200 dark:border-gray-600 text-transparent hover:border-violet-300 dark:hover:border-violet-600'}"
+              style="${done ? `background:${h.color}; box-shadow: 0 4px 12px ${h.color}40` : ''}">
+              ${done ? '✓' : ''}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function toggleMenu(id) {
+  // Close all menus first
+  document.querySelectorAll('[id^="menu-"]').forEach(m => {
+    if (m.id !== `menu-${id}`) m.classList.add('hidden');
+  });
+  const menu = document.getElementById(`menu-${id}`);
+  if (menu) menu.classList.toggle('hidden');
+  // Close on outside click
+  setTimeout(() => {
+    document.addEventListener('click', function handler(e) {
+      if (!e.target.closest(`[id="menu-${id}"]`) && !e.target.closest(`button[onclick="toggleMenu('${id}')"]`)) {
+        if (menu) menu.classList.add('hidden');
+        document.removeEventListener('click', handler);
+      }
+    });
+  }, 0);
+}
+
+function toggleHabit(id, e) {
+  const today = todayStr();
+  const habit = state.habits.find(h => h.id === id);
+  if (!habit) return;
+
+  const wasCompleted = isCompleted(id, today);
+  if (wasCompleted) {
+    state.completions = state.completions.filter(c => !(c.habitId === id && c.date === today));
+    state.totalXP = Math.max(0, state.totalXP - getXP(habit.difficulty));
+  } else {
+    state.completions.push({ habitId: id, date: today });
+    state.totalXP += getXP(habit.difficulty);
+    // Show XP float
+    showXPFloat(e, `+${getXP(habit.difficulty)} XP`, habit.color);
+    // Check milestones
+    const streak = getStreak(id);
+    if ([7,14,21,30,50,66,100].includes(streak)) {
+      showMilestone(habit.name, streak);
+    }
+  }
+  saveState();
+  renderDashboard();
+  renderSidebarLevel();
+}
+
+function showXPFloat(e, text, color) {
+  const container = document.getElementById('xp-floats');
+  const div = document.createElement('div');
+  const rect = e.currentTarget?.getBoundingClientRect() || { left: window.innerWidth/2, top: window.innerHeight/2 };
+  div.className = 'xp-float fixed text-sm font-bold pointer-events-none';
+  div.style.cssText = `left:${rect.left - 20}px; top:${rect.top - 10}px; color:${color}; text-shadow: 0 1px 4px rgba(0,0,0,0.2);`;
+  div.textContent = text;
+  container.appendChild(div);
+  setTimeout(() => div.remove(), 1300);
+}
+
+function showMilestone(name, streak) {
+  const toast = document.createElement('div');
+  toast.className = 'fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 bg-white dark:bg-gray-800 border border-violet-200 dark:border-violet-800 rounded-2xl px-5 py-3 shadow-xl z-[200] text-center';
+  toast.innerHTML = `<div class="text-2xl mb-1">🎉</div><div class="font-bold text-gray-900 dark:text-white text-sm">${streak}-Day Streak!</div><div class="text-xs text-gray-500 dark:text-gray-400">${name}</div>`;
+  document.body.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.5s'; setTimeout(() => toast.remove(), 500); }, 3000);
+  // Confetti
+  if (window.confettiTimeout) clearTimeout(window.confettiTimeout);
+  launchConfetti();
+}
+
+function launchConfetti() {
+  const colors = ['#7c3aed','#4f46e5','#ec4899','#f59e0b','#10b981'];
+  for (let i = 0; i < 60; i++) {
+    const el = document.createElement('div');
+    el.style.cssText = `
+      position:fixed; width:8px; height:8px; border-radius:${Math.random()>0.5?'50%':'2px'};
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      left:${Math.random()*100}vw; top:-10px; z-index:9999; pointer-events:none;
+      opacity:1;
+    `;
+    document.body.appendChild(el);
+    const duration = 1500 + Math.random() * 1000;
+    const targetY = 60 + Math.random() * 40;
+    const startX = parseFloat(el.style.left);
+    const drift = (Math.random() - 0.5) * 200;
+    el.animate([
+      { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+      { transform: `translateY(${window.innerHeight * targetY/100}px) translateX(${drift}px) rotate(${Math.random()*720}deg)`, opacity: 0 }
+    ], { duration, easing: 'cubic-bezier(0.25,0.46,0.45,0.94)' }).onfinish = () => el.remove();
+  }
+}
+
+function deleteHabit(id) {
+  if (!confirm('Delete this habit? This cannot be undone.')) return;
+  state.habits = state.habits.filter(h => h.id !== id);
+  state.completions = state.completions.filter(c => c.habitId !== id);
+  saveState();
+  renderDashboard();
+}
+
+function archiveHabit(id) {
+  state.habits = state.habits.map(h => h.id === id ? { ...h, archived: true } : h);
+  saveState();
+  renderDashboard();
+}
+
+function unarchiveHabit(id) {
+  state.habits = state.habits.map(h => h.id === id ? { ...h, archived: false } : h);
+  saveState();
+  renderDashboard();
+}
+
+function addSampleHabits() {
+  const samples = [
+    { name: 'Morning Meditation', description: '10 minutes of mindfulness', category: 'mind', difficulty: 'easy', color: '#6366f1', icon: '🧘' },
+    { name: 'Exercise', description: '30 minutes of movement', category: 'fitness', difficulty: 'medium', color: '#f59e0b', icon: '💪' },
+    { name: 'Read for 20 minutes', description: 'Expand your knowledge daily', category: 'learning', difficulty: 'easy', color: '#3b82f6', icon: '📚' },
+    { name: 'Drink 8 glasses of water', description: 'Stay hydrated', category: 'health', difficulty: 'easy', color: '#06b6d4', icon: '💧' },
+  ];
+  samples.forEach(s => {
+    state.habits.push({ id: nanoid(), ...s, frequency: 'daily', archived: false, createdAt: Date.now() });
+  });
+  saveState();
+  renderDashboard();
+}
+
+// ============ MODAL ============
+let modalStep = 0;
+let modalData = {};
+
+function openAddModal() {
+  modalData = {
+    name: '', description: '', category: 'health', difficulty: 'easy',
+    color: HABIT_COLORS[0], icon: '💪', timeCapsule: '', editing: false
+  };
+  modalStep = 0;
+  renderModal();
+  document.getElementById('habit-modal').classList.remove('hidden');
+}
+
+function openEditModal(id) {
+  const h = state.habits.find(h => h.id === id);
+  if (!h) return;
+  // Close menu
+  document.querySelectorAll('[id^="menu-"]').forEach(m => m.classList.add('hidden'));
+  modalData = { ...h, editing: true };
+  modalStep = 0;
+  renderModal();
+  document.getElementById('habit-modal').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('habit-modal').classList.add('hidden');
+}
+
+function renderModal() {
+  const d = modalData;
+  const CATEGORIES = [
+    { value: 'health', label: '🏥 Health' },
+    { value: 'fitness', label: '💪 Fitness' },
+    { value: 'mind', label: '🧠 Mind' },
+    { value: 'social', label: '🤝 Social' },
+    { value: 'creativity', label: '🎨 Creative' },
+    { value: 'finance', label: '💰 Finance' },
+    { value: 'learning', label: '📚 Learning' },
+    { value: 'other', label: '✨ Other' },
+  ];
+
+  document.getElementById('modal-inner').innerHTML = `
+    <!-- Header -->
+    <div class="flex items-center justify-between p-6 pb-0">
+      <div>
+        <h2 class="text-xl font-bold text-gray-900 dark:text-white">
+          ${d.editing ? 'Edit Habit' : modalStep === 0 ? 'New Habit' : 'Personalize'}
+        </h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+          ${modalStep === 0 ? 'What habit do you want to build?' : 'Make it yours'}
+        </p>
+      </div>
+      <button onclick="closeModal()" class="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-500">✕</button>
+    </div>
+    <!-- Step dots -->
+    <div class="flex gap-1.5 px-6 mt-4">
+      ${[0,1].map(i => `<div class="h-1 flex-1 rounded-full transition-all duration-300 ${i <= modalStep ? 'bg-violet-600' : 'bg-gray-100 dark:bg-gray-800'}"></div>`).join('')}
+    </div>
+    <div class="p-6 space-y-4 overflow-y-auto max-h-[65vh]">
+      ${modalStep === 0 ? `
+        <!-- Step 0 -->
+        <div>
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1.5">Habit Name *</label>
+          <input id="m-name" value="${escHtml(d.name)}" oninput="modalData.name=this.value" onkeydown="if(event.key==='Enter'&&this.value.trim()){modalStep=1;renderModal();}"
+            placeholder="e.g. Morning meditation" autofocus
+            class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all" />
+        </div>
+        <div>
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1.5">Description <span class="text-gray-400 font-normal">(optional)</span></label>
+          <textarea oninput="modalData.description=this.value" placeholder="Why does this habit matter to you?" rows="2"
+            class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all resize-none">${escHtml(d.description)}</textarea>
+        </div>
+        <div>
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1.5">Category</label>
+          <div class="grid grid-cols-4 gap-2">
+            ${CATEGORIES.map(c => `
+              <button onclick="modalData.category='${c.value}'; renderModal();"
+                class="px-2 py-2 rounded-xl text-xs font-medium border transition-all text-center ${d.category === c.value
+                  ? 'border-violet-500 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 shadow-sm'
+                  : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-gray-300'}">
+                ${c.label}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        <div>
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1.5">Difficulty & XP Reward</label>
+          <div class="grid grid-cols-3 gap-2">
+            ${[
+              { v:'easy', l:'Easy', xp:'10 XP', cls:'text-emerald-600 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-400' },
+              { v:'medium', l:'Medium', xp:'25 XP', cls:'text-amber-600 bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-400' },
+              { v:'hard', l:'Hard', xp:'50 XP', cls:'text-red-600 bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800 dark:text-red-400' },
+            ].map(df => `
+              <button onclick="modalData.difficulty='${df.v}'; renderModal();"
+                class="py-3 rounded-xl border text-center transition-all ${d.difficulty === df.v ? df.cls + ' shadow-sm' : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300'}">
+                <div class="text-sm font-medium">${df.l}</div>
+                <div class="text-xs opacity-75 mt-0.5">+${df.xp}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      ` : `
+        <!-- Step 1 -->
+        <div>
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-2">Choose an Icon</label>
+          <div class="grid grid-cols-8 gap-1.5">
+            ${HABIT_ICONS.map(ic => `
+              <button onclick="modalData.icon='${ic}'; renderModal();"
+                class="w-9 h-9 rounded-xl text-lg flex items-center justify-center transition-all ${d.icon === ic ? 'bg-violet-100 dark:bg-violet-900/40 ring-2 ring-violet-500 scale-110' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}">
+                ${ic}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        <div>
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-2">Choose a Color</label>
+          <div class="flex gap-2 flex-wrap">
+            ${HABIT_COLORS.map(c => `
+              <button onclick="modalData.color='${c}'; renderModal();"
+                class="w-8 h-8 rounded-full transition-all ${d.color === c ? 'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-gray-900 scale-110' : ''}"
+                style="background:${c}; ${d.color===c ? `ring-color:${c}` : ''}"></button>
+            `).join('')}
+          </div>
+        </div>
+        <!-- Preview -->
+        <div>
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-2">Preview</label>
+          <div class="flex items-center gap-3 p-4 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0 shadow-sm" style="background:${d.color}20; border:2px solid ${d.color}40;">${d.icon}</div>
+            <div>
+              <div class="font-semibold text-gray-900 dark:text-white">${escHtml(d.name) || 'Your habit'}</div>
+              <div class="text-sm text-gray-500 dark:text-gray-400 capitalize">${d.category} · ${d.difficulty}</div>
+            </div>
+          </div>
+        </div>
+        <!-- Time Capsule -->
+        <div>
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1.5">
+            Time Capsule Message <span class="text-gray-400 font-normal">(optional)</span>
+          </label>
+          <textarea oninput="modalData.timeCapsule=this.value" rows="3"
+            placeholder="Write a message to your future self about why you're starting this habit..."
+            class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-violet-500 transition-all resize-none text-sm">${escHtml(d.timeCapsule||'')}</textarea>
+          <p class="text-xs text-gray-400 mt-1">Revealed after 30 days of tracking.</p>
+        </div>
+      `}
+    </div>
+    <!-- Footer -->
+    <div class="p-6 pt-0 flex gap-3">
+      ${modalStep > 0 ? `<button onclick="modalStep=0;renderModal();" class="flex-1 py-3 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">Back</button>` : ''}
+      ${modalStep === 0 ? `
+        <button onclick="if(modalData.name.trim()){modalStep=1;renderModal();}" ${!d.name.trim() ? 'disabled' : ''}
+          class="flex-1 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-medium hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-violet-500/25">
+          Continue →
+        </button>
+      ` : `
+        <button onclick="submitModal()"
+          class="flex-1 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-medium hover:opacity-90 transition-opacity shadow-lg shadow-violet-500/25">
+          ${d.editing ? 'Save Changes' : 'Create Habit ✨'}
+        </button>
+      `}
+    </div>
+  `;
+  if (modalStep === 0) {
+    setTimeout(() => document.getElementById('m-name')?.focus(), 50);
+  }
+}
+
+function submitModal() {
+  const d = modalData;
+  if (!d.name.trim()) return;
+  if (d.editing) {
+    state.habits = state.habits.map(h => h.id === d.id ? { ...h, name: d.name, description: d.description, category: d.category, difficulty: d.difficulty, color: d.color, icon: d.icon, timeCapsule: d.timeCapsule } : h);
+  } else {
+    state.habits.push({ id: nanoid(), name: d.name, description: d.description, category: d.category, difficulty: d.difficulty, color: d.color, icon: d.icon, frequency: 'daily', timeCapsule: d.timeCapsule, archived: false, createdAt: Date.now() });
+  }
+  saveState();
+  closeModal();
+  renderPage(currentPage);
+}
+
+function escHtml(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ============ ANALYTICS ============
+function renderAnalytics() {
+  const active = state.habits.filter(h => !h.archived);
+  const today = todayStr();
+
+  // 30-day data
+  const days30 = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const ds = dateStr(d);
+    const total = active.length;
+    const done = active.filter(h => isCompleted(h.id, ds)).length;
+    days30.push({ date: d, pct: total ? Math.round((done/total)*100) : 0, label: d.toLocaleDateString('en-US',{month:'short',day:'numeric'}) });
+  }
+
+  // Day of week
+  const dowStats = Array(7).fill(0).map(() => ({ total: 0, done: 0 }));
+  days30.forEach((day, i) => {
+    const dow = day.date.getDay();
+    dowStats[dow].total += active.length;
+    dowStats[dow].done += active.filter(h => isCompleted(h.id, dateStr(day.date))).length;
+  });
+  const dowLabels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  // Category breakdown
+  const catStats = {};
+  active.forEach(h => {
+    if (!catStats[h.category]) catStats[h.category] = { count: 0, done: 0 };
+    catStats[h.category].count++;
+    catStats[h.category].done += getCompletionRate(h.id, 30);
+  });
+
+  // Habit heatmap (26 weeks)
+  function heatmapGrid(habitId, color) {
+    const cells = [];
+    for (let w = 25; w >= 0; w--) {
+      const week = [];
+      for (let day = 0; day < 7; day++) {
+        const d = new Date();
+        d.setDate(d.getDate() - (w * 7 + (6 - day)));
+        week.push({ date: dateStr(d), done: isCompleted(habitId, dateStr(d)) });
+      }
+      cells.push(week);
+    }
+    return cells.map(week => `
+      <div class="flex flex-col gap-0.5">
+        ${week.map(cell => `
+          <div class="w-3 h-3 rounded-sm heatmap-cell" style="background:${cell.done ? color : '#e5e7eb'}; opacity:${cell.done ? 1 : 0.35};" title="${cell.date}"></div>
+        `).join('')}
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('page-analytics').innerHTML = `
+    <h1 class="text-2xl font-extrabold text-gray-900 dark:text-white mb-6">Analytics</h1>
+
+    <!-- Top Stats -->
+    <div class="grid grid-cols-3 gap-3 mb-6">
+      <div class="p-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/50 shadow-sm text-center">
+        <div class="text-2xl font-black gradient-text">${active.length}</div>
+        <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Active Habits</div>
+      </div>
+      <div class="p-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/50 shadow-sm text-center">
+        <div class="text-2xl font-black text-orange-500">${bestStreak()}</div>
+        <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Best Streak</div>
+      </div>
+      <div class="p-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/50 shadow-sm text-center">
+        <div class="text-2xl font-black text-violet-600">${state.totalXP}</div>
+        <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Total XP</div>
+      </div>
+    </div>
+
+    <!-- 30-day chart -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-sm p-5 mb-4">
+      <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">30-Day Completion Rate</h3>
+      <div class="flex items-end gap-0.5 h-28 overflow-x-auto">
+        ${days30.map((d, i) => `
+          <div class="flex flex-col items-center gap-1 flex-shrink-0" style="width:3%">
+            <div class="w-full rounded-t-sm" style="height:${Math.max(2, d.pct * 1.04)}px; background: linear-gradient(180deg,#7c3aed,#4f46e5); opacity:${d.pct > 0 ? 1 : 0.15};"></div>
+            ${i % 5 === 0 ? `<div class="text-[7px] text-gray-400 -rotate-45 origin-left mt-1" style="writing-mode:vertical-lr;transform:rotate(-45deg)"></div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+      <div class="flex justify-between text-xs text-gray-400 mt-2">
+        <span>30 days ago</span><span>Today</span>
+      </div>
+    </div>
+
+    <!-- Day of week -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-sm p-5 mb-4">
+      <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Best Days of the Week</h3>
+      <div class="flex items-end gap-2 h-24">
+        ${dowStats.map((s, i) => {
+          const pct = s.total ? Math.round((s.done/s.total)*100) : 0;
+          return `
+            <div class="flex flex-col items-center gap-1 flex-1">
+              <div class="w-full rounded-t-lg" style="height:${Math.max(3, pct * 0.88)}px; background:#7c3aed${Math.round(55 + pct * 2).toString(16).padStart(2,'0')};"></div>
+              <div class="text-xs text-gray-500 dark:text-gray-400">${dowLabels[i].slice(0,1)}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- Category breakdown -->
+    ${Object.keys(catStats).length > 0 ? `
+    <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-sm p-5 mb-4">
+      <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Category Breakdown</h3>
+      <div class="space-y-3">
+        ${Object.entries(catStats).map(([cat, stats]) => {
+          const avg = Math.round(stats.done / stats.count);
+          const color = CATEGORY_COLORS[cat] || '#8b5cf6';
+          return `
+            <div>
+              <div class="flex justify-between text-sm mb-1">
+                <span class="font-medium capitalize text-gray-700 dark:text-gray-300">${cat}</span>
+                <span class="text-gray-500 dark:text-gray-400">${avg}%</span>
+              </div>
+              <div class="h-2 bg-gray-100 dark:bg-gray-700 rounded-full">
+                <div class="h-full rounded-full" style="width:${avg}%; background:${color};"></div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+    ` : ''}
+
+    <!-- Per-habit heatmaps -->
+    ${active.length > 0 ? `
+    <div class="space-y-4">
+      <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">Per-Habit Activity</h3>
+      ${active.map(h => `
+        <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-sm p-4">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center text-xl" style="background:${h.color}18;">${h.icon}</div>
+            <div>
+              <div class="font-semibold text-sm text-gray-900 dark:text-white">${h.name}</div>
+              <div class="text-xs text-gray-400">${getCompletionRate(h.id,30)}% this month · 🔥 ${getStreak(h.id)} streak</div>
+            </div>
+          </div>
+          <div class="flex gap-0.5 overflow-x-auto">
+            ${heatmapGrid(h.id, h.color)}
+          </div>
+          <div class="flex gap-2 items-center mt-2">
+            <div class="w-3 h-3 rounded-sm bg-gray-100 dark:bg-gray-700"></div>
+            <span class="text-xs text-gray-400">Less</span>
+            <div class="w-3 h-3 rounded-sm" style="background:${h.color}"></div>
+            <span class="text-xs text-gray-400">More</span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    ` : `<div class="text-center py-16 text-gray-400 text-sm">Add habits to see analytics</div>`}
+  `;
+}
+
+// ============ SETTINGS ============
+function renderSettings() {
+  const lvl = getLevel(state.totalXP);
+  const lvlProgress = lvl.max === Infinity ? 100 : Math.round(((state.totalXP - lvl.min) / (lvl.max - lvl.min)) * 100);
+  const xpToNext = lvl.max === Infinity ? 0 : lvl.max - state.totalXP;
+
+  document.getElementById('page-settings').innerHTML = `
+    <h1 class="text-2xl font-extrabold text-gray-900 dark:text-white mb-6">Settings</h1>
+
+    <!-- Profile Card -->
+    <div class="bg-gradient-to-br from-violet-600 to-indigo-700 rounded-2xl p-6 mb-6 text-white shadow-xl shadow-violet-500/20">
+      <div class="flex items-center gap-4 mb-4">
+        <div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-3xl">🏆</div>
+        <div>
+          <div class="text-xl font-bold">${state.settings.name || 'Habit Hero'}</div>
+          <div class="text-sm text-white/70">Level ${lvl.level} · ${lvl.name}</div>
+        </div>
+      </div>
+      <div class="mb-2 flex justify-between text-sm text-white/80">
+        <span>${state.totalXP} XP total</span>
+        <span>${lvl.max === Infinity ? 'MAX LEVEL' : `${xpToNext} XP to next`}</span>
+      </div>
+      <div class="h-2 bg-white/20 rounded-full">
+        <div class="h-full bg-white rounded-full" style="width:${lvlProgress}%; transition: width 0.6s;"></div>
+      </div>
+    </div>
+
+    <!-- Display Name -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-sm p-5 mb-4">
+      <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 block mb-3">Display Name</label>
+      <div class="flex gap-3">
+        <input id="name-input" value="${escHtml(state.settings.name || '')}" placeholder="Your name"
+          class="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all text-sm" />
+        <button onclick="saveName()" class="px-4 py-2.5 rounded-xl bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 transition-colors">Save</button>
+      </div>
+    </div>
+
+    <!-- Theme -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-sm p-5 mb-4">
+      <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Appearance</h3>
+      <div class="grid grid-cols-3 gap-2">
+        ${[
+          { v:'light', l:'☀️ Light' },
+          { v:'dark', l:'🌙 Dark' },
+          { v:'system', l:'💻 System' },
+        ].map(t => `
+          <button onclick="setTheme('${t.v}')"
+            class="py-3 rounded-xl border text-sm font-medium transition-all ${state.settings.theme === t.v
+              ? 'border-violet-500 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 shadow-sm'
+              : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-gray-300'}">
+            ${t.l}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- Stats Summary -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-sm p-5 mb-4">
+      <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">My Stats</h3>
+      <div class="grid grid-cols-2 gap-3">
+        ${[
+          { label: 'Total Habits', value: state.habits.length },
+          { label: 'Active Habits', value: state.habits.filter(h=>!h.archived).length },
+          { label: 'Total Completions', value: state.completions.length },
+          { label: 'Total XP Earned', value: state.totalXP + ' XP' },
+        ].map(s => `
+          <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-700/50">
+            <div class="text-xs text-gray-500 dark:text-gray-400">${s.label}</div>
+            <div class="text-lg font-bold text-gray-900 dark:text-white mt-0.5">${s.value}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- Data -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-sm p-5 mb-4">
+      <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Data Management</h3>
+      <div class="flex flex-col gap-2">
+        <button onclick="exportData()" class="w-full py-3 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-left px-4 flex items-center gap-3">
+          <span class="text-lg">📤</span> Export Data (JSON)
+        </button>
+        <label class="w-full py-3 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-left px-4 flex items-center gap-3 cursor-pointer">
+          <span class="text-lg">📥</span> Import Data (JSON)
+          <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
+        </label>
+        <button onclick="clearData()" class="w-full py-3 rounded-xl border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 text-sm font-medium hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors text-left px-4 flex items-center gap-3">
+          <span class="text-lg">🗑️</span> Clear All Data
+        </button>
+      </div>
+    </div>
+
+    <div class="text-center text-xs text-gray-400 dark:text-gray-500 py-4">
+      HabitForge v1.0 · Built with ❤️ · All data stored locally
+    </div>
+  `;
+}
+
+function saveName() {
+  const val = document.getElementById('name-input')?.value?.trim();
+  if (val) { state.settings.name = val; saveState(); renderSettings(); }
+}
+
+function setTheme(theme) {
+  state.settings.theme = theme;
+  saveState();
+  applyTheme(theme);
+  renderSettings();
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'habitforge-export.json'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.habits && Array.isArray(data.habits)) {
+        state = { ...state, ...data };
+        saveState();
+        applyTheme(state.settings?.theme || 'system');
+        renderPage(currentPage);
+        alert('Data imported successfully!');
+      } else {
+        alert('Invalid file format.');
+      }
+    } catch { alert('Failed to import: invalid JSON.'); }
+  };
+  reader.readAsText(file);
+}
+
+function clearData() {
+  if (confirm('This will delete ALL your habits and progress. Are you sure?')) {
+    state = { habits: [], completions: [], settings: { theme: 'system', name: 'Habit Hero' }, totalXP: 0 };
+    saveState();
+    renderPage(currentPage);
+  }
+}
+
+// ============ INIT ============
+loadState();
+applyTheme(state.settings?.theme || 'system');
+showPage('dashboard');
+
+// Close menus on outside click
+document.addEventListener('click', e => {
+  if (!e.target.closest('[id^="menu-"]') && !e.target.closest('button[onclick^="toggleMenu"]')) {
+    document.querySelectorAll('[id^="menu-"]').forEach(m => m.classList.add('hidden'));
+  }
+});
+</script>
+</body>
+</html>
